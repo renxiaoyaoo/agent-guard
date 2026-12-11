@@ -1,0 +1,896 @@
+{
+  "version": 1,
+  "trusted_group": "trusted_agents",
+  "restricted_group": "restricted_agents",
+  "run_as": "toolowner",
+  "bin_dir": "/usr/local/bin",
+  "library": "/usr/local/lib/agent-guard",
+  "protected": [
+    {
+      "path": "/srv/protected",
+      "kind": "dir"
+    }
+  ],
+  "audit_arches": [
+    "b64"
+  ],
+  "audit_exec": [
+    "/usr/bin/sudo",
+    "/usr/bin/docker"
+  ],
+  "tools": {
+    "feishu": {
+      "executable": "/opt/tools/feishu-upload",
+      "forms": [
+        {
+          "prefix": [],
+          "positional": [
+            {
+              "type": "token"
+            },
+            {
+              "type": "directory"
+            }
+          ],
+          "options": {
+            "--dry-run": {
+              "type": "flag"
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        }
+      ],
+      "options_first": true
+    },
+    "lark": {
+      "executable": "/opt/tools/lark-cli",
+      "forms": [
+        {
+          "prefix": [
+            "drive",
+            "+create-folder"
+          ],
+          "positional": [],
+          "options": {
+            "--name": {
+              "type": "text",
+              "max": 8192
+            },
+            "--folder-token": {
+              "type": "token"
+            },
+            "--as": {
+              "type": "enum",
+              "values": [
+                "user"
+              ]
+            }
+          },
+          "required": [
+            "--name",
+            "--folder-token",
+            "--as"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "drive",
+            "files",
+            "list"
+          ],
+          "positional": [],
+          "options": {
+            "--folder-token": {
+              "type": "token"
+            },
+            "--as": {
+              "type": "enum",
+              "values": [
+                "user"
+              ]
+            },
+            "--page-size": {
+              "type": "integer",
+              "min": 1,
+              "max_value": 200
+            }
+          },
+          "required": [
+            "--folder-token",
+            "--as"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "drive",
+            "+search"
+          ],
+          "positional": [],
+          "options": {
+            "--query": {
+              "type": "text",
+              "max": 8192
+            },
+            "--as": {
+              "type": "enum",
+              "values": [
+                "user"
+              ]
+            }
+          },
+          "required": [
+            "--query",
+            "--as"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "drive",
+            "+permission-get-setting"
+          ],
+          "positional": [],
+          "options": {
+            "--token": {
+              "type": "token"
+            },
+            "--type": {
+              "type": "enum",
+              "values": [
+                "folder"
+              ]
+            },
+            "--as": {
+              "type": "enum",
+              "values": [
+                "user"
+              ]
+            }
+          },
+          "required": [
+            "--token",
+            "--type",
+            "--as"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "drive",
+            "+upload"
+          ],
+          "positional": [],
+          "options": {
+            "--file": {
+              "type": "input"
+            },
+            "--folder-token": {
+              "type": "token"
+            },
+            "--file-token": {
+              "type": "token"
+            },
+            "--as": {
+              "type": "enum",
+              "values": [
+                "user"
+              ]
+            }
+          },
+          "required": [
+            "--file",
+            "--as"
+          ],
+          "exactly_one": [
+            [
+              "--folder-token",
+              "--file-token"
+            ]
+          ]
+        },
+        {
+          "prefix": [
+            "drive",
+            "+download"
+          ],
+          "positional": [],
+          "options": {
+            "--file-token": {
+              "type": "token"
+            },
+            "--output": {
+              "type": "output"
+            },
+            "--overwrite": {
+              "type": "flag"
+            },
+            "--as": {
+              "type": "enum",
+              "values": [
+                "user"
+              ]
+            }
+          },
+          "required": [
+            "--file-token",
+            "--output",
+            "--overwrite",
+            "--as"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "--help"
+          ],
+          "positional": [],
+          "options": {},
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "--version"
+          ],
+          "positional": [],
+          "options": {},
+          "required": [],
+          "exactly_one": []
+        }
+      ]
+    },
+    "opencli": {
+      "executable": "/opt/tools/opencli",
+      "forms": [
+        {
+          "prefix": [
+            "chatgpt",
+            "status"
+          ],
+          "positional": [],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "whoami"
+          ],
+          "positional": [],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "history"
+          ],
+          "positional": [],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "read"
+          ],
+          "positional": [],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "new"
+          ],
+          "positional": [],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "detail"
+          ],
+          "positional": [
+            {
+              "type": "token"
+            }
+          ],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "ask"
+          ],
+          "positional": [
+            {
+              "type": "text",
+              "max": 8192
+            }
+          ],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            },
+            "--timeout": {
+              "type": "integer",
+              "min": 1,
+              "max_value": 240
+            }
+          },
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "ask-file"
+          ],
+          "positional": [
+            {
+              "type": "text",
+              "max": 8192
+            }
+          ],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            },
+            "--file": {
+              "type": "input"
+            },
+            "--new": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--timeout": {
+              "type": "integer",
+              "min": 1,
+              "max_value": 240
+            }
+          },
+          "required": [
+            "--file"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "image"
+          ],
+          "positional": [
+            {
+              "type": "text",
+              "max": 8192
+            }
+          ],
+          "options": {
+            "-f": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--format": {
+              "type": "enum",
+              "values": [
+                "table",
+                "plain",
+                "json",
+                "yaml",
+                "md",
+                "csv"
+              ]
+            },
+            "--window": {
+              "type": "enum",
+              "values": [
+                "foreground",
+                "background"
+              ]
+            },
+            "--site-session": {
+              "type": "enum",
+              "values": [
+                "ephemeral",
+                "persistent"
+              ]
+            },
+            "--keep-tab": {
+              "type": "enum",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            "--trace": {
+              "type": "enum",
+              "values": [
+                "off"
+              ]
+            },
+            "--image": {
+              "type": "input"
+            },
+            "--op": {
+              "type": "output_directory"
+            },
+            "--timeout": {
+              "type": "integer",
+              "min": 1,
+              "max_value": 300
+            }
+          },
+          "required": [
+            "--op"
+          ],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "chatgpt",
+            "--help"
+          ],
+          "positional": [],
+          "options": {},
+          "required": [],
+          "exactly_one": []
+        },
+        {
+          "prefix": [
+            "--version"
+          ],
+          "positional": [],
+          "options": {},
+          "required": [],
+          "exactly_one": []
+        }
+      ]
+    }
+  },
+  "watch": {
+    "interval": 5,
+    "window": 60,
+    "threshold": 25,
+    "baseline": "/var/lib/agent-guard/baseline.json",
+    "state": "/var/lib/agent-guard/state.json",
+    "alert_command": [
+      "/usr/local/lib/agent-guard/telegram.py"
+    ],
+    "max_entries": 500000
+  },
+  "staging_dir": "/var/lib/agent-guard/jobs",
+  "delivery": {
+    "source_root": "/srv/agent-work",
+    "host": "delivery-target",
+    "ssh_config": "/etc/agent-guard/delivery_ssh_config",
+    "destination_root": "/srv/deliveries",
+    "extra_files": [
+      "overview.png",
+      "preview.png"
+    ],
+    "source_layout": [
+      "{user}",
+      "{order}",
+      "final"
+    ]
+  },
+  "rootless": {
+    "enabled": false,
+    "docker": "/usr/bin/docker"
+  },
+  "legacy_sudoers": []
+}
