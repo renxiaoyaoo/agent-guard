@@ -97,3 +97,6 @@ sudo provision-agent.sh <agent-id> <tier1|tier2> [公钥]
   文件通（目录链 traverse + 文件可读已开）；报 `not a file`
   先查目录链 `o+x`/ACL 与文件 `o+r`/ACL，不要扩大到整个
   家目录递归放开。
+- 凭证分级验收：一级家目录凭证文件 600、无额外 ACL；二级沙箱
+  物理上看不到一级家目录；一级能以自动化身份完成真实工作链
+  （推仓/写云 secrets/外部服务入口）；总钥匙未复制。
