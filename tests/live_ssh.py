@@ -152,7 +152,8 @@ try:
                any(f'auid={uid} ' in line and 'success=no' in line for line in lines) for uid in expected):break
         time.sleep(.1)
     else:
-        for argv in [['auditctl','-s'],['auditctl','-l'],['ausearch','-k',key,'--raw']]:
+        for argv in [['auditctl','-s'],['auditctl','-l'],['ausearch','-k',key,'--raw'],
+                     ['ls','-l','/var/log/audit/'],['ausearch','-ts','recent','--raw']]:
             diag=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             print(argv,'exit',diag.returncode,'\n',diag.stdout[-4000:],diag.stderr[-2000:],file=sys.stderr)
         raise AssertionError('missing attributable success/denied audit events')
