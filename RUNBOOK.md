@@ -75,3 +75,18 @@ sudo provision-agent.sh <agent-id> <tier1|tier2> [公钥]
 - rootless Docker：systemd user unit 自启，safe-docker 默认拒绝、只路由 rootless socket。
 
 回滚：沙箱 shell 改回原 shell 一行 usermod；网络规则按表删除；compose 恢复备份后重建容器；审计与监测默认保留。
+
+## 沙箱登录与转发验收（2026-12-12 补充）
+
+- 真实 SSH 登录必测：经跳板、用受限 agent 自己的钥匙
+  `ssh <沙箱主机> hostname` 与交互登录都通；本地以目标用户直跑
+  沙箱 shell 只算预检，不能替代真登录（环境/命令大小差别只在
+  真登录出现，E2BIG 崩溃即此类）。
+- 大环境变量模拟：客户端带入超大环境变量（如 600KB 单项）仍能
+  登录，沙箱内环境为白名单清洗后结果。
+- scoped 转发：`ssh <目标主机>`（ProxyJump 经沙箱主机）通；
+  转发到放行清单外目标被拒；远程转发 `-R` 被拒。生效配置以
+  `sshd -T -C user=<agent>,host=localhost,addr=127.0.0.1` 核
+  `allowtcpforwarding local` + `permitopen <目标主机>:22`。
+- 改 sshd 只改目标用户 Match 段，不顺带改全局认证；改前备份、
+  `sshd -t` 过才 reload，管理员密码登录（若保留）改后实查仍通。
