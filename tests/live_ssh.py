@@ -25,7 +25,7 @@ render=runpy.run_path(str(SOURCE/'render.py'))['render']
 prefix='ag'+uuid.uuid4().hex[:8]
 limited=prefix+'l';second=prefix+'s';owner=prefix+'o';trusted=prefix+'t'
 restricted_group=prefix+'r';trusted_group=prefix+'g'
-users=[];groups=[];sshd=None;rule=None
+users=[];groups=[];sshd=None;rules=[]
 config_dir=Path('/etc/agent-guard')
 sudoers=Path('/etc/sudoers.d')/(prefix+'-guard')
 if config_dir.exists() or sudoers.exists():sys.exit('REFUSED: existing guard configuration')
@@ -106,14 +106,21 @@ try:
     run(['useradd','-m','-g',restricted_group,'-s',str(bindir/'guard-shell'),'-p','x',second]);users.append(second)
     second_input,second_allowed=prepare_user(second)
     key=prefix+'_audit'
-    rule=['-a','always,exit','-F','arch=b64','-F','dir='+str(protected),'-F','perm=wa','-k',key]
-    run(['auditctl',*rule])
+    # Audit dir watches are not recursive: successful writes land in the
+    # per-user allowed subdirectories, so watch those as well as protected.
+    for watched in [protected,allowed,second_allowed]:
+        rule=['-a','always,exit','-F','arch=b64','-F','dir='+str(watched),'-F','perm=wa','-k',key]
+        run(['auditctl',*rule]);rules.append(rule)
     for name,source,destination in [(limited,input_path,allowed),(second,second_input,second_allowed)]:
         result=ssh(name,f'copy transfer --input {source} --output {destination}/copy')
         assert result.returncode==0,(result.returncode,result.stderr.decode())
         assert (destination/'copy').read_bytes()==b'fixture payload'
         result=ssh(name,f'copy transfer --input {source} --output {protected}/denied-{name}')
         assert result.returncode!=0 and not (protected/('denied-'+name)).exists()
+        # Repeat output to the existing file: O_EXCL failure inside the
+        # watched allowed directory gives an attributable denied-write event.
+        result=ssh(name,f'copy transfer --input {source} --output {destination}/copy')
+        assert result.returncode!=0 and (destination/'copy').read_bytes()==b'fixture payload'
     # The root secret cannot be read through a file operand.
     secret=root/'secret';write(secret,'protected fixture',0o600)
     result=ssh(limited,f'copy transfer --input {secret} --output {allowed}/secret-copy')
@@ -161,7 +168,7 @@ finally:
         sshd.terminate()
         try:sshd.wait(timeout=5)
         except subprocess.TimeoutExpired:sshd.kill();sshd.wait()
-    if rule is not None:subprocess.run(['auditctl','-d',*rule[1:]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    for rule in rules:subprocess.run(['auditctl','-d',*rule[1:]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if sudoers.exists():sudoers.unlink()
     if config_dir.exists():shutil.rmtree(config_dir)
     for name in reversed(users):subprocess.run(['userdel','-r',name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
