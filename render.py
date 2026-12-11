@@ -42,7 +42,7 @@ Match all
     sudo += f'%{c["trusted_group"]} ALL=(root) NOPASSWD: {bindir}/safe-docker ""\n'
     rules = []
     for arch in c["audit_arches"]:
-        if arch not in ("b64", "b32"):
+        if arch not in ("b64", "b32", "aarch64"):
             raise ValueError("unsupported audit architecture")
         for item in c["protected"]:
             if item["kind"] not in ("dir", "file"):
@@ -50,7 +50,11 @@ Match all
             field = "dir" if item["kind"] == "dir" else "path"
             # perm=a includes chmod/chown and ACL/xattr changes, independent of
             # executable name, UID, or whether code used libc/direct syscall.
-            rules.append(f'-a always,exit -F arch={arch} -F {field}={item["path"]} -F perm=wa -k guard_tree')
+            if arch == "aarch64":
+                syscalls = ("openat,openat2," if field=="dir" else "") + "mkdirat,unlinkat,renameat,renameat2,fchmod,fchmodat,fchown,fchownat,setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr,truncate,ftruncate,linkat,symlinkat,mknodat,utimensat"
+                rules.append(f'-a always,exit -F arch={arch} -S {syscalls} -F {field}={item["path"]} -k guard_tree')
+            else:
+                rules.append(f'-a always,exit -F arch={arch} -F {field}={item["path"]} -F perm=wa -k guard_tree')
         for executable in c["audit_exec"]:
             rules.append(f'-a always,exit -F arch={arch} -F path={executable} -F perm=x -k guard_exec')
     service = f"""[Unit]

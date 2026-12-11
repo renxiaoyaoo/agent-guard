@@ -27,8 +27,10 @@ def main():
         def redirect_request(self,*args,**kwargs): return None
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
     body=json.dumps({"chat_id":c["chat_id"],"text":"Agent guard: "+json.dumps(payload)}).encode()
-    req=urllib.request.Request("https://api.telegram.org/bot"+c["bot_token"]+"/sendMessage",
-                               data=body,headers={"Content-Type":"application/json"})
+    base=c.get("server_url","https://api.telegram.org")
+    if not re.fullmatch(r"https://[A-Za-z0-9.-]+",base): raise ValueError("bad server url")
+    req=urllib.request.Request(base+"/bot"+c["bot_token"]+"/sendMessage",
+                               data=body,headers={"Content-Type":"application/json","User-Agent":"agent-guard/1.0"})
     with opener.open(req,timeout=15) as r:
         result=json.load(r)
     if result.get("ok") is not True: raise ValueError("delivery rejected")
