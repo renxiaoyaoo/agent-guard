@@ -73,6 +73,7 @@ try:
     write(sudoers,generated['sudoers'],0o440)
     run(['visudo','-c','-f',str(sudoers)])
     run(['ssh-keygen','-q','-t','ed25519','-N','','-f',str(root/'hostkey')])
+    (root/'hostkey').chmod(0o600)  # runner umask leaves 0644; sshd refuses it
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     known=root/'known_hosts';write(known,'[127.0.0.1]:'+str(port)+' '+(root/'hostkey.pub').read_text())
     config=root/'sshd_config'
@@ -87,6 +88,7 @@ try:
     else:raise AssertionError('fixture sshd did not listen')
     def prepare_user(name):
         run(['ssh-keygen','-q','-t','ed25519','-N','','-f',str(root/(name+'-key'))])
+        (root/(name+'-key')).chmod(0o600)  # same umask issue; ssh client refuses 0644
         write(keys/name,(root/(name+'-key.pub')).read_text())
         p=pwd.getpwnam(name);input_path=Path(p.pw_dir)/'input';input_path.write_bytes(b'fixture payload')
         os.chown(input_path,p.pw_uid,p.pw_gid);input_path.chmod(0o600)
