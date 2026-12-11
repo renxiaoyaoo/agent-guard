@@ -148,6 +148,10 @@ try:
     assert 'SHA256:' in (root/'sshd.log').read_text()
     assert list(jobs.iterdir())==[]
     print('PASS: real SSH/sudo broker, file isolation, fixed shell, transfer/TTY/forwarding denial, new-group-member inheritance, per-account audit attribution')
+except BaseException:
+    log=root/'sshd.log'
+    if log.exists():print('sshd.log:\n'+log.read_text(errors='replace'),file=sys.stderr)
+    raise
 finally:
     if sshd is not None:
         sshd.terminate()
