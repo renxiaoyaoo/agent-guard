@@ -55,3 +55,23 @@ visudo -c -f /private/rendered/sudoers
 根据账号备份逐个 `gpasswd -a USER GROUP` 恢复修改过的附加组；不覆盖整份 passwd/group。恢复 Docker 组会重新授予近似 root 能力，只能由管理员在明确接受这一风险的应急回滚中执行；需要新登录生效。按账号备份用 `usermod -s ORIGINAL_SHELL USER` 恢复改动过的登录shell。残留账号若已删除，用备份中的 UID/主组/home/shell重建锁定账号，空组按原 GID重建；保留的 home 不删除。对比并手工恢复所需账户条目，勿把整份旧 shadow 覆盖回去。
 
 按对象恢复目录 owner/mode/ACL以及容器配置，验证对应服务健康。监测默认继续保留；若必须撤销，只删除本包的 audit 规则文件后重新加载现有集合，核对其他审计仍在；仅按本包独占key执行 `auditctl -D -k guard_tree` 和 `auditctl -D -k guard_exec` 再加载其余规则，不执行不带key的全局删除。删除规则文件后仅reload不一定会移除内核中原有规则。保留 alert失败记录和审计日志，不自动清理。
+
+## 沙箱模型运维（2026-12-12 定版）
+
+开户（幂等，可重复跑）：
+
+```sh
+sudo provision-agent.sh <agent-id> <tier1|tier2> [公钥]
+```
+
+重复跑不重建用户、不覆盖钥匙（公钥只追加、已在跳过）；tier 冲突报错停。二级开户后另配按 uid 防火墙（放局域网禁外网）；审计目录在 shared 外，缺失时沙箱拒绝登录。撤销：删 authorized_keys 对应行 + 杀会话 + 删审计目录与网络规则。
+
+日常核查：
+
+- 二级沙箱登录：只见家目录+shared，管理员目录不存在；外网不通、局域网通；会话记录落 shared 外审计目录，agent 不可改。
+- 外部文件服务走沙箱外 wrapper 真传一单并回读校验。
+- 桌面订单树新文件夹一分钟内补 ACL。
+- 危险挂载复查：`grep -rn "docker.sock\|\.ssh:" <compose>` 应无整目录 .ssh、无 docker.sock；服务 .env 600；容器 env 只含最小变量。
+- rootless Docker：systemd user unit 自启，safe-docker 默认拒绝、只路由 rootless socket。
+
+回滚：沙箱 shell 改回原 shell 一行 usermod；网络规则按表删除；compose 恢复备份后重建容器；审计与监测默认保留。
