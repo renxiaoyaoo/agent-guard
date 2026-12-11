@@ -144,7 +144,11 @@ try:
         if all(any(f'auid={uid} ' in line and 'success=yes' in line for line in lines) and
                any(f'auid={uid} ' in line and 'success=no' in line for line in lines) for uid in expected):break
         time.sleep(.1)
-    else:raise AssertionError('missing attributable success/denied audit events')
+    else:
+        for argv in [['auditctl','-s'],['auditctl','-l'],['ausearch','-k',key,'--raw']]:
+            diag=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            print(argv,'exit',diag.returncode,'\n',diag.stdout[-4000:],diag.stderr[-2000:],file=sys.stderr)
+        raise AssertionError('missing attributable success/denied audit events')
     assert 'SHA256:' in (root/'sshd.log').read_text()
     assert list(jobs.iterdir())==[]
     print('PASS: real SSH/sudo broker, file isolation, fixed shell, transfer/TTY/forwarding denial, new-group-member inheritance, per-account audit attribution')
