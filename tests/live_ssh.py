@@ -153,7 +153,10 @@ try:
         time.sleep(.1)
     else:
         for argv in [['auditctl','-s'],['auditctl','-l'],['ausearch','-k',key,'--raw'],
-                     ['ls','-l','/var/log/audit/'],['ausearch','-ts','recent','--raw']]:
+                     ['ls','-l','/var/log/audit/'],['ausearch','-ts','recent','--raw'],
+                     ['grep','-c','SYSCALL','/var/log/audit/audit.log'],
+                     ['grep','-c',key,'/var/log/audit/audit.log'],
+                     ['tail','-5','/var/log/audit/audit.log']]:
             diag=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             print(argv,'exit',diag.returncode,'\n',diag.stdout[-4000:],diag.stderr[-2000:],file=sys.stderr)
         raise AssertionError('missing attributable success/denied audit events')
