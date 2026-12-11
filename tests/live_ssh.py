@@ -156,7 +156,10 @@ try:
                      ['ls','-l','/var/log/audit/'],['ausearch','-ts','recent','--raw'],
                      ['grep','-c','SYSCALL','/var/log/audit/audit.log'],
                      ['grep','-c',key,'/var/log/audit/audit.log'],
-                     ['tail','-5','/var/log/audit/audit.log']]:
+                     ['grep',key,'/var/log/audit/audit.log'],
+                     ['tail','-5','/var/log/audit/audit.log'],
+                     ['ausearch','-k',key,'--input','/var/log/audit/audit.log','--raw'],
+                     ['ausearch','-k',key,'-if','/var/log/audit/audit.log']]:
             diag=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             print(argv,'exit',diag.returncode,'\n',diag.stdout[-4000:],diag.stderr[-2000:],file=sys.stderr)
         raise AssertionError('missing attributable success/denied audit events')
