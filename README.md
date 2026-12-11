@@ -2,7 +2,7 @@
 
 Group-based Linux SSH command restriction, structured sudo brokers, protected-tree audit rules, and one metadata watchdog with a pluggable alert transport. Python 3.11+ standard library; system OpenSSH, sudo, auditd and systemd are deployment prerequisites. No pip/npm dependencies or automatic package installation.
 
-Read [DESIGN.md](DESIGN.md) and [RUNBOOK.md](RUNBOOK.md). This is a review candidate, not a certified sandbox or an automatically deployable hardening bundle. Rootful Docker passthrough is deliberately disabled. The optional rootless route is implemented but disabled until a per-UID daemon is provisioned and verified.
+Read [DESIGN.md](DESIGN.md) and [RUNBOOK.md](RUNBOOK.md). External GitHub/Cloudflare permissions are specified separately in [EXTERNAL-TOOLS.md](EXTERNAL-TOOLS.md); that policy is design-only and is not enforced by the current code. This is a review candidate, not a certified sandbox or an automatically deployable hardening bundle. Rootful Docker passthrough is deliberately disabled. The optional rootless route is implemented but disabled until a per-UID daemon is provisioned and verified.
 
 ```sh
 python3 -m unittest discover -s tests -v

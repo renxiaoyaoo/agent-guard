@@ -8,6 +8,8 @@
 
 文件权限修改限于批准对象；不递归 chmod/chown，不创建 chmod shim，不新增分层组。管理员仍拥有完整管理权，因此不是防管理员作恶的模型。
 
+外部GitHub、Cloudflare及同类平台的凭据和资源权限见 [外部工具权限设计](EXTERNAL-TOOLS.md)。本机组、sudo及文件隔离不会自动限制远端账号权限；当前代码尚未实现该平台授权层。
+
 ## Docker：已接受的安全修正
 
 `safe-docker` 默认拒绝所有请求（rootless实例开关默认关闭），组级 sudo 仅允许无参数调用该拒绝入口。移除可信 agent 的 Docker 组成员资格，并清除旧进程中的组资格。Docker 的 rootful API 可经容器执行、文件复制、volume driver、plugin、build/Compose 等获得主机能力；单纯拦 `--privileged` 和几个挂载路径不构成完整边界。
