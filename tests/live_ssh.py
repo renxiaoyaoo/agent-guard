@@ -33,7 +33,15 @@ root=Path(tempfile.mkdtemp(prefix=prefix+'-',dir='/opt'))
 root.chmod(0o755)
 
 def run(argv,**kwargs):
-    return subprocess.run(argv,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,**kwargs)
+    try:
+        return subprocess.run(argv,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,**kwargs)
+    except subprocess.CalledProcessError as error:
+        # Surface the failing command's own diagnostics (e.g. sshd -t) in CI
+        # logs instead of an opaque CalledProcessError with swallowed stderr.
+        print('FAILED:',argv,'exit',error.returncode,file=sys.stderr)
+        for label,data in [('stdout',error.stdout),('stderr',error.stderr)]:
+            if data:print(label+':',data.decode(errors='replace'),file=sys.stderr)
+        raise
 
 def write(path,data,mode=0o644):
     path.write_text(data);path.chmod(mode)
