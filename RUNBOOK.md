@@ -12,7 +12,7 @@ python3 render.py /private/instance.json /private/rendered
 visudo -c -f /private/rendered/sudoers
 ```
 
-`tests/check_configs.py` 使用用户/挂载命名空间内的虚构账号数据库，检查 sshd -t、各类账号的最终 sshd -T、sudoers 语法；不会启动生产 sshd、修改账号、触发告警或加载 audit。它不代替真实登录验收。
+`tests/check_configs.py` 使用用户/挂载命名空间内的虚构账号数据库，检查 sshd -t、各类账号的最终 sshd -T、sudoers 语法；不会启动生产 sshd、修改账号、触发告警或加载 audit。它不代替真实登录验收。CI另运行 `tests/live_ssh.py`：只允许显式标记的GitHub-hosted临时runner，创建独立测试账号、回环sshd和测试audit规则，验证真实SSH→sudo→broker链及两个账号的auid归属；随后清除自己创建的测试对象。它绝不能在生产主机运行。
 
 `deploy.py monitor|access POLICY` 默认只列计划；`--apply --journal ROOT_PRIVATE_BACKUP` 才写系统。access另需 `--receipts`，记录隔离登录/业务/告警/归属/权限/调用方迁移均通过。`deploy.py rollback POLICY --apply --journal BACKUP` 恢复该阶段的文件。账号变更独立由accounts.py处理。
 

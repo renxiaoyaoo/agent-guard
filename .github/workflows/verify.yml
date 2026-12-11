@@ -17,8 +17,12 @@ jobs:
       - name: System parser prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y bubblewrap openssh-server sudo
+          sudo apt-get install --no-install-recommends -y bubblewrap openssh-server sudo auditd
       - name: Isolated sshd and sudoers validation
         run: sudo python3 tests/check_configs.py
+      - name: Real SSH, sudo and audit on disposable runner
+        run: |
+          sudo service auditd start
+          sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT python3 tests/live_ssh.py
       - name: Render portable example
         run: python3 render.py example.json "$RUNNER_TEMP/agent-guard-rendered"
