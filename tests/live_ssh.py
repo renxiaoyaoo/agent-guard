@@ -146,7 +146,9 @@ try:
     # Audit success and denied writes retain each independent SSH login auid.
     expected=[pwd.getpwnam(x).pw_uid for x in [limited,second]]
     for _ in range(50):
-        result=subprocess.run(['ausearch','-k',key,'--raw'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        # Explicit --input: ausearch's default log search finds nothing on
+        # the runner even though auditd is recording to this file.
+        result=subprocess.run(['ausearch','-k',key,'--input','/var/log/audit/audit.log','--raw'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         lines=result.stdout.splitlines()
         if all(any(f'auid={uid} ' in line and 'success=yes' in line for line in lines) and
                any(f'auid={uid} ' in line and 'success=no' in line for line in lines) for uid in expected):break
