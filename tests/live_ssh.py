@@ -25,15 +25,23 @@ render=runpy.run_path(str(SOURCE/'render.py'))['render']
 prefix='ag'+uuid.uuid4().hex[:8]
 limited=prefix+'l';second=prefix+'s';owner=prefix+'o';trusted=prefix+'t'
 restricted_group=prefix+'r';trusted_group=prefix+'g'
-users=[];groups=[];sshd=None;rule=None
+users=[];groups=[];sshd=None;rules=[]
 config_dir=Path('/etc/agent-guard')
 sudoers=Path('/etc/sudoers.d')/(prefix+'-guard')
 if config_dir.exists() or sudoers.exists():sys.exit('REFUSED: existing guard configuration')
-root=Path(tempfile.mkdtemp(prefix=prefix+'-',dir='/opt'))
+root=Path(tempfile.mkdtemp(prefix=prefix+'-',dir='/usr/local'))  # /opt on runners fails sshd StrictModes parent-chain check
 root.chmod(0o755)
 
 def run(argv,**kwargs):
-    return subprocess.run(argv,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,**kwargs)
+    try:
+        return subprocess.run(argv,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,**kwargs)
+    except subprocess.CalledProcessError as error:
+        # Surface the failing command's own diagnostics (e.g. sshd -t) in CI
+        # logs instead of an opaque CalledProcessError with swallowed stderr.
+        print('FAILED:',argv,'exit',error.returncode,file=sys.stderr)
+        for label,data in [('stdout',error.stdout),('stderr',error.stderr)]:
+            if data:print(label+':',data.decode(errors='replace'),file=sys.stderr)
+        raise
 
 def write(path,data,mode=0o644):
     path.write_text(data);path.chmod(mode)
@@ -65,6 +73,7 @@ try:
     write(sudoers,generated['sudoers'],0o440)
     run(['visudo','-c','-f',str(sudoers)])
     run(['ssh-keygen','-q','-t','ed25519','-N','','-f',str(root/'hostkey')])
+    (root/'hostkey').chmod(0o600)  # runner umask leaves 0644; sshd refuses it
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     known=root/'known_hosts';write(known,'[127.0.0.1]:'+str(port)+' '+(root/'hostkey.pub').read_text())
     config=root/'sshd_config'
@@ -79,6 +88,7 @@ try:
     else:raise AssertionError('fixture sshd did not listen')
     def prepare_user(name):
         run(['ssh-keygen','-q','-t','ed25519','-N','','-f',str(root/(name+'-key'))])
+        (root/(name+'-key')).chmod(0o600)  # same umask issue; ssh client refuses 0644
         write(keys/name,(root/(name+'-key.pub')).read_text())
         p=pwd.getpwnam(name);input_path=Path(p.pw_dir)/'input';input_path.write_bytes(b'fixture payload')
         os.chown(input_path,p.pw_uid,p.pw_gid);input_path.chmod(0o600)
@@ -96,14 +106,21 @@ try:
     run(['useradd','-m','-g',restricted_group,'-s',str(bindir/'guard-shell'),'-p','x',second]);users.append(second)
     second_input,second_allowed=prepare_user(second)
     key=prefix+'_audit'
-    rule=['-a','always,exit','-F','arch=b64','-F','dir='+str(protected),'-F','perm=wa','-k',key]
-    run(['auditctl',*rule])
+    # Audit dir watches are not recursive: successful writes land in the
+    # per-user allowed subdirectories, so watch those as well as protected.
+    for watched in [protected,allowed,second_allowed]:
+        rule=['-a','always,exit','-F','arch=b64','-F','dir='+str(watched),'-F','perm=wa','-k',key]
+        run(['auditctl',*rule]);rules.append(rule)
     for name,source,destination in [(limited,input_path,allowed),(second,second_input,second_allowed)]:
         result=ssh(name,f'copy transfer --input {source} --output {destination}/copy')
         assert result.returncode==0,(result.returncode,result.stderr.decode())
         assert (destination/'copy').read_bytes()==b'fixture payload'
         result=ssh(name,f'copy transfer --input {source} --output {protected}/denied-{name}')
         assert result.returncode!=0 and not (protected/('denied-'+name)).exists()
+        # Repeat output to the existing file: O_EXCL failure inside the
+        # watched allowed directory gives an attributable denied-write event.
+        result=ssh(name,f'copy transfer --input {source} --output {destination}/copy')
+        assert result.returncode!=0 and (destination/'copy').read_bytes()==b'fixture payload'
     # The root secret cannot be read through a file operand.
     secret=root/'secret';write(secret,'protected fixture',0o600)
     result=ssh(limited,f'copy transfer --input {secret} --output {allowed}/secret-copy')
@@ -129,21 +146,38 @@ try:
     # Audit success and denied writes retain each independent SSH login auid.
     expected=[pwd.getpwnam(x).pw_uid for x in [limited,second]]
     for _ in range(50):
-        result=subprocess.run(['ausearch','-k',key,'--raw'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        # Explicit --input: ausearch's default log search finds nothing on
+        # the runner even though auditd is recording to this file.
+        result=subprocess.run(['ausearch','-k',key,'--input','/var/log/audit/audit.log','--raw'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         lines=result.stdout.splitlines()
         if all(any(f'auid={uid} ' in line and 'success=yes' in line for line in lines) and
                any(f'auid={uid} ' in line and 'success=no' in line for line in lines) for uid in expected):break
         time.sleep(.1)
-    else:raise AssertionError('missing attributable success/denied audit events')
+    else:
+        for argv in [['auditctl','-s'],['auditctl','-l'],['ausearch','-k',key,'--raw'],
+                     ['ls','-l','/var/log/audit/'],['ausearch','-ts','recent','--raw'],
+                     ['grep','-c','SYSCALL','/var/log/audit/audit.log'],
+                     ['grep','-c',key,'/var/log/audit/audit.log'],
+                     ['grep',key,'/var/log/audit/audit.log'],
+                     ['tail','-5','/var/log/audit/audit.log'],
+                     ['ausearch','-k',key,'--input','/var/log/audit/audit.log','--raw'],
+                     ['ausearch','-k',key,'-if','/var/log/audit/audit.log']]:
+            diag=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            print(argv,'exit',diag.returncode,'\n',diag.stdout[-4000:],diag.stderr[-2000:],file=sys.stderr)
+        raise AssertionError('missing attributable success/denied audit events')
     assert 'SHA256:' in (root/'sshd.log').read_text()
     assert list(jobs.iterdir())==[]
     print('PASS: real SSH/sudo broker, file isolation, fixed shell, transfer/TTY/forwarding denial, new-group-member inheritance, per-account audit attribution')
+except BaseException:
+    log=root/'sshd.log'
+    if log.exists():print('sshd.log:\n'+log.read_text(errors='replace'),file=sys.stderr)
+    raise
 finally:
     if sshd is not None:
         sshd.terminate()
         try:sshd.wait(timeout=5)
         except subprocess.TimeoutExpired:sshd.kill();sshd.wait()
-    if rule is not None:subprocess.run(['auditctl','-d',*rule[1:]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    for rule in rules:subprocess.run(['auditctl','-d',*rule[1:]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if sudoers.exists():sudoers.unlink()
     if config_dir.exists():shutil.rmtree(config_dir)
     for name in reversed(users):subprocess.run(['userdel','-r',name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
