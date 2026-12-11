@@ -90,3 +90,10 @@ sudo provision-agent.sh <agent-id> <tier1|tier2> [公钥]
   `allowtcpforwarding local` + `permitopen <目标主机>:22`。
 - 改 sshd 只改目标用户 Match 段，不顺带改全局认证；改前备份、
   `sshd -t` 过才 reload，管理员密码登录（若保留）改后实查仍通。
+- 沙箱内直连目标主机：`ssh -A <沙箱主机>` 登录后，沙箱内
+  ssh/scp 目标主机通（agent 转发，私钥不落沙箱主机）；没带
+  `-A` 要密码属预期，不要输密码、不要拷私钥。
+- 凭据入口读文件：入口以工具属主身份真读 agent 家目录出站
+  文件通（目录链 traverse + 文件可读已开）；报 `not a file`
+  先查目录链 `o+x`/ACL 与文件 `o+r`/ACL，不要扩大到整个
+  家目录递归放开。
