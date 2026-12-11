@@ -11,9 +11,9 @@
 | 操作范围 | 可信 agent | 受限 agent | 管理员 |
 |---|---|---|---|
 | 指定项目的代码、Issue、CI 状态及已授权日志 | 可读 | 按任务可读 | 可读 |
-| 指定 GitHub 仓库工作分支、PR、普通测试 | 可自主修改/提交/发起 | 默认提交补丁；需要协作写入时一次性授予项目角色 | 管理 |
+| 指定 GitHub 仓库改代码、推送分支、创建及合并PR、普通测试 | 按仓库规则自主执行 | 按授予的项目角色执行 | 管理 |
 | 已隔离的 Cloudflare 测试资源 | 可自主调试和更新 | 默认只读；需要交付时只给任务所需写权限 | 管理 |
-| 受保护分支合并、发布、生产部署/回滚、生产 DNS 或数据变更 | 提交可审阅变更，由管理员批准执行 | 不直接执行 | 批准/执行 |
+| 生产发布、部署/回滚、生产 DNS 或数据变更 | 按明确的生产授权执行 | 默认不授权 | 授权/执行 |
 | 凭据、成员、角色、保护规则、计费、删除项目或关键资源 | 不授权 | 不授权 | 专属 |
 
 只读也可能泄露私有代码、日志和业务数据；只开放指定项目/资源，不授予“全账号只读”。普通任务复用项目角色，不为每个新命令增加规则。新增资源只登记资源归属；增加高风险能力才改授权。
@@ -21,11 +21,12 @@
 ## 2. GitHub
 
 - **复用现有agent专用GitHub账号**，你的账号保留仓库所有权与管理权限。只邀请agent账号访问确实需要的仓库；Git提交作者名不代表认证身份，实际Git推送、CLI与插件都必须使用agent账号自己的凭据。
-- 个人账号拥有的私有仓库，collaborator通常获得写权限，不能假设有“只读协作者”或“只能开PR”的角色。写权限本身包含合并能力，必须配合下述分支保护；只需读Git内容时可用单仓库只读deploy key。[个人仓库权限](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
+- 个人账号拥有的私有仓库，collaborator通常获得写权限，不能假设有“只读协作者”或“只能开PR”的角色。本设计保留agent的写入和合并能力，配合下述分支保护；只需读Git内容时可用单仓库只读deploy key。[个人仓库权限](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
 - `gh`使用agent自己的登录/token；Git使用agent自己的SSH key或HTTPS凭据。fine-grained PAT存在访问他人仓库的collaborator限制，不能承诺它能选择你的仓库。若实际需classic PAT，`repo`作用域覆盖该agent账号可访问的仓库，并非单仓库授权：因此严格限制账号加入的仓库、设置有效期，不附加管理权限。不能满足隔离要求时暂用补丁；确有单仓库API授权需求再考虑GitHub App，本次不建签发服务。[PAT限制](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
-- **token的仓库权限不等于分支限制，也不能保证“能开PR但不能合并”。** 对main、release及其他生产入口设置平台规则：必须PR、要求管理员认可的审核与检查、禁止force-push/删除，agent身份不在绕过名单。缺少能强制执行的规则时，不发能直接写受保护目标的凭据，改为补丁/受控执行。
+- **agent获授权仓库的常规写权限：改代码、推送工作分支、创建PR、满足仓库规则后合并PR。** 日常操作不逐次请求管理员批准。对main、release等关键分支启用必须PR、必要检查、禁止force-push/删除；agent不在绕过名单。是否要求独立审核沿用仓库规则，不额外强制每次由你审核。缺少平台强制保护时必须标明这个限制，不能声称token本身能限制分支。
+- 账号权限与token作用域共同决定能力。不给仓库管理、成员管理、修改保护规则等权限；agent能合并代码不代表能改这些规则。若合并自动触发生产部署，要把该分支明确视为生产入口：在现有发布流程设置门禁，或将其纳入你明确授予的生产权限，不能把自动发布当成普通合并忽略。
 - CI默认只读权限。agent可改的工作分支运行不带生产凭据的测试；生产工作流及其引用的脚本/Action同属保护对象。不能让可信工作流带着secret执行未经审核的PR代码，也不能靠可被agent改写的检查脚本证明它自己安全。
-- 合并审批不自动等于部署审批。生产发布绑定已审核的commit和制品，由有能力强制审批的现有CI执行；实际套餐不支持私有仓库审批门禁时，先采用管理员手动发布，不把聊天确认当成平台强制门禁。GitHub环境审核能力受仓库可见性与套餐影响。[部署审核与套餐限制](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)
+- 合并审批不自动等于部署审批。生产发布绑定已审核的commit和制品，由现有CI按明确生产授权执行；实际套餐不支持私有仓库审批门禁时，先采用管理员手动发布，不把聊天确认当成平台强制门禁。GitHub环境审核能力受仓库可见性与套餐影响。[部署审核与套餐限制](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)
 
 ## 3. Cloudflare
 
