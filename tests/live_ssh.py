@@ -29,7 +29,7 @@ users=[];groups=[];sshd=None;rule=None
 config_dir=Path('/etc/agent-guard')
 sudoers=Path('/etc/sudoers.d')/(prefix+'-guard')
 if config_dir.exists() or sudoers.exists():sys.exit('REFUSED: existing guard configuration')
-root=Path(tempfile.mkdtemp(prefix=prefix+'-',dir='/opt'))
+root=Path(tempfile.mkdtemp(prefix=prefix+'-',dir='/usr/local'))  # /opt on runners fails sshd StrictModes parent-chain check
 root.chmod(0o755)
 
 def run(argv,**kwargs):
