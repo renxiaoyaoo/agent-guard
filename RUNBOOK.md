@@ -19,10 +19,10 @@ visudo -c -f /private/rendered/sudoers
 ## 先监测
 
 1. 留一个管理员 SSH 会话和独立救援通道；备份涉及的 sshd 主文件/片段、六条旧 sudoers、客户端 SSH 配置、准确组成员与计划变更目录的 owner/mode/ACL。备份放 root 独占目录。
-2. 管理员把 guard.py/watch.py/telegram.py 安装到配置 library，root:root 0755；policy.json root:root 0644（不放凭据），配置目录 root:root 0755。按生成内容安装 launcher，root:root 0755。staging 由工具拥有者独占 0700，父目录不能由 agent 改写；监控 state 目录 root:root 0700。
+2. 管理员把 guard.py/watch.py/telegram.py 安装到配置 library，root:root 0755；policy.json root:root 0644（不放凭据），配置目录 root:root 0755。按生成内容安装 launcher，root:root 0755。staging 由工具拥有者独占 0700，父目录不能由 agent 改写；监控 state 目录 root:root 0700。若会话审计子目录与 state 共置同一父目录，父目录仍须 root 所有（管理员靠 `x` 穿越，如 `root:root 0711`），安装脚本只 chown 子目录、不许 chown 父目录——父目录非 root 时 watch 启动校验不过、反复重启，且运行中不暴露、重启才发作（2026-12-12 真机教训）。
 3. 每个受保护路径必须存在，按架构复核 audit 规则。先备份既有规则，再把生成规则放 `/etc/audit/rules.d/70-agent-guard.rules`，root:root 0600，运行 `augenrules --check`、`augenrules --load`、`auditctl -l`、`auditctl -s`；失败就停。不要覆盖整个 auditd.conf。设置本地持久日志、轮转/保留容量、磁盘不足通知，记录实际容量和保留周期；检查 lost=0、auditd active。不全盘开 execve。
 4. 在 `/etc/agent-guard/telegram.json` 由管理员填写 `{"bot_token":"…","chat_id":"…"}`，root:root 0600。测试事件带唯一 ID；Telegram 客户端确认收到同一 ID。失败时先修发送链，不宣称事中发现已验收。
-5. 审查当前权限状态，显式运行 `python3 -I LIBRARY/watch.py baseline /etc/agent-guard/policy.json`。安装生成的 systemd unit，daemon-reload，启动 watchdog；检查 active、journal 与本地 state。基线只代表已审阅的现状；后续合法收紧权限后，管理员保留旧基线并重新建立最终基线。
+5. 审查当前权限状态，显式运行 `python3 -I LIBRARY/watch.py baseline /etc/agent-guard/policy.json`。安装生成的 systemd unit，daemon-reload，启动 watchdog；检查 active、journal 与本地 state。基线只代表已审阅的现状；后续合法收紧权限后，管理员保留旧基线并重新建立最终基线。此后凡改 state/审计树的 owner/mode/ACL，验收必须重启 watchdog 并确认 active 与 `NRestarts=0`，不能只看旧进程活着。
 
 ## 再限制访问
 
