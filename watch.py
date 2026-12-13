@@ -2,6 +2,7 @@
 """Metadata-only detector. Baseline is explicit; never learns changes as safe."""
 import argparse
 from collections import deque
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -52,6 +53,11 @@ def atomic(path, data):
         if os.path.exists(name): os.unlink(name)
 
 
+def drift_signature(baseline, current, drift):
+    items=[[k,(baseline.get(k) or [])[:4],(current.get(k) or [])[:4]] for k in sorted(drift)]
+    return hashlib.sha256(json.dumps(items).encode()).hexdigest()
+
+
 def send(w, payload):
     # Generic transport contract: argv from root-owned config, JSON on stdin.
     # No shell; transport failures are retained in state and journal.
@@ -81,21 +87,31 @@ def run(c, once=False):
             unique=set().union(*(x[1] for x in rolling))
             drift=difference(baseline,current,True)
             payload.update(drift=len(drift),burst=len(unique))
-            alarm=bool(drift) or len(unique)>=w["threshold"]
+            signature=drift_signature(baseline,current,drift) if drift else None
+            burst_alarm=len(unique)>=w["threshold"]
+            alarm=bool(drift) or burst_alarm
             previous=current
         except (OSError,ValueError):
-            alarm=True
+            alarm=True; burst_alarm=True; signature=None
             payload["type"]="watch-scan-failure"
         state_path=Path(w["state"])
         saved=json.loads(state_path.read_text()) if state_path.exists() else {}
         pending=saved.get("pending")
+        # Dedup: an unchanged drift set alerts once; it re-alerts only when
+        # the set changes, on a burst/scan failure, or after the reminder
+        # interval (default 24h) so a standing drift is not forgotten.
+        reminder=w.get("reminder_secs",86400)
+        same=saved.get("signature")==signature and signature is not None
+        fresh=not same or burst_alarm or now-saved.get("alerted_at",0)>=reminder
         due=now-last_send>=min(300,w["window"])
-        if (alarm or pending) and due:
+        if ((alarm and fresh) or pending) and due:
             to_send=pending or payload
             delivered=send(w,to_send)
             print(json.dumps({**to_send,"delivered":delivered}),flush=True)
             atomic(state_path,{"pending": None if delivered else to_send,
-                               "last_attempt":int(now),"delivered":delivered})
+                               "last_attempt":int(now),"delivered":delivered,
+                               "signature":signature if delivered else saved.get("signature"),
+                               "alerted_at":int(now) if delivered else saved.get("alerted_at",0)})
             last_send=now
         if once: return
         time.sleep(w["interval"])

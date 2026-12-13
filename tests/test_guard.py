@@ -178,3 +178,21 @@ class ProcessIntegration(unittest.TestCase):
             with self.assertRaises(g.Denied):g.safe_docker(c,['ps'])
 
 if __name__=='__main__':unittest.main()
+
+class DriftSignature(unittest.TestCase):
+    def test_same_drift_same_signature(self):
+        base={"/a":[1,420,0,0,111]}
+        cur={"/a":[1,384,0,0,222]}
+        d=w.difference(base,cur,True)
+        self.assertEqual(w.drift_signature(base,cur,d),w.drift_signature(base,cur,d))
+    def test_changed_drift_new_signature(self):
+        base={"/a":[1,420,0,0,111]}
+        cur1={"/a":[1,384,0,0,222]}
+        cur2={"/a":[1,384,0,0,222],"/b":[1,420,0,0,333]}
+        s1=w.drift_signature(base,cur1,w.difference(base,cur1,True))
+        s2=w.drift_signature(base,cur2,w.difference(base,cur2,True))
+        self.assertNotEqual(s1,s2)
+    def test_ctime_only_not_drift(self):
+        base={"/a":[1,420,0,0,111]}
+        cur={"/a":[1,420,0,0,999]}
+        self.assertEqual(w.difference(base,cur,True),set())
