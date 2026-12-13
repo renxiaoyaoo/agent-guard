@@ -40,7 +40,7 @@ visudo -c -f /private/rendered/sudoers
 | SSH 边界 | 新连接的空 shell、SFTP、旧 scp、rsync、TTY、TCP/Unix 转发失败；三个工具正向契约成功；管理员和可信账号未误匹配 |
 | 文件隔离 | ask-file 输入为管理员 secret 路径时由 agent 读取阶段失败；通过直接 sudo 传该路径标签但无附件仍失败；发送合法附件成功；下载输出符号链接/既有文件拒绝，目标内容不变 |
 | 工具能力 | feishu 上传 PNG 后 size/md5 回读一致；lark 创建/查询/搜索/覆盖上传/下载/权限查询；opencli 所有开放分支及生成文件；每项记录真实工具版本和结果 |
-| 出站交付 | 转发密钥建立 Pi→目标机认证；目录只在固定根下，14 文件 md5 一致；入站传输仍拒绝 |
+| 出站交付 | 转发密钥建立 沙箱主机→目标机认证；目录只在固定根下，约定文件集 md5 一致；入站传输仍拒绝 |
 | 发现 | 测试受保护树进行一次受控 chmod，再做阈值以上批量变更；Telegram 收到对应唯一事件，且本地/audit可关联；不是只运行发送器 |
 | 告警故障 | 断开出站网络后触发事件，state.pending及journal记录失败；恢复网络后重试成功，pending清除 |
 | 归属 | 各测试账号各执行一次成功 broker 和一次被拒绝写入；ausearch 按 guard_tree/guard_exec 查询，核对 auid、ses、pid/ppid、uid/euid、SSH密钥指纹，能区分账号；auid unset不能算通过 |
