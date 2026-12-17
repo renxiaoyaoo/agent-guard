@@ -14,3 +14,7 @@ python3 tests/check_configs.py
 The last check needs Linux, bubblewrap, ssh-keygen, sshd and visudo; it edits only temporary namespace fixtures. `render.py` creates files only. `accounts.py` plans by default; `--apply` is a separate reviewed administrative operation. Never execute it on a live host as part of tests.
 
 Keep instance configuration, credentials, snapshots, generated configs and verification evidence outside this source directory. The renderer embeds only administrator-supplied identities and paths. Policy/schema changes must be reviewed, especially after a tool version changes.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
